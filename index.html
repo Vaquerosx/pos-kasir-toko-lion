@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>POS Kasir — Toko Lion Cirebon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="min-h-[100dvh] bg-slate-100 text-slate-900 antialiased">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 max-w-[90vw] sm:max-w-sm pointer-events-none"></div>
+
+  <!-- =========================================================
+       1. LOGIN GATE (PASSCODE SEBELUM MASUK DASHBOARD)
+       ========================================================= -->
+  <section id="login-screen" class="min-h-[100dvh] flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl border border-slate-200/70 p-6 sm:p-8 animate-slide-up">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-14 h-14 rounded-2xl bg-amber-500 text-slate-950 flex items-center justify-center shadow-lg shadow-amber-500/30 mb-3">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l3-3h12l3 3v3a3 3 0 01-3 3 3 3 0 01-3-3 3 3 0 01-3 3 3 3 0 01-3-3 3 3 0 01-3 3 3 3 0 01-3-3V7z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13v7h14v-7"/>
+          </svg>
+        </div>
+        <h1 class="text-xl font-extrabold tracking-tight text-slate-900">TOKO LION CIREBON</h1>
+        <p class="text-xs font-medium text-slate-500 mt-0.5">POS Kasir Perlengkapan Sekolah</p>
+      </div>
+
+      <!-- Status Koneksi Backend Apps Script -->
+      <div class="mb-4">
+        <button type="button" onclick="openApiModal()"
+          class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs flex items-center justify-between gap-2 transition">
+          <span class="flex items-center gap-2 min-w-0">
+            <span id="api-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0"></span>
+            <span id="api-status-text" class="font-semibold text-slate-700 truncate">Server Google Sheets belum diatur</span>
+          </span>
+          <span class="text-blue-700 font-bold shrink-0">Atur</span>
+        </button>
+      </div>
+
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-pin" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5 text-center">Masukkan Passcode Kasir / Admin</label>
+          <input id="login-pin" type="password" inputmode="numeric" maxlength="10" autocomplete="off"
+            placeholder="••••"
+            class="w-full text-center text-2xl font-bold tracking-[0.4em] py-3 px-4 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none bg-slate-50">
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="appendLoginPin('1')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">1</button>
+          <button type="button" onclick="appendLoginPin('2')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">2</button>
+          <button type="button" onclick="appendLoginPin('3')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">3</button>
+          <button type="button" onclick="appendLoginPin('4')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">4</button>
+          <button type="button" onclick="appendLoginPin('5')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">5</button>
+          <button type="button" onclick="appendLoginPin('6')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">6</button>
+          <button type="button" onclick="appendLoginPin('7')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">7</button>
+          <button type="button" onclick="appendLoginPin('8')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">8</button>
+          <button type="button" onclick="appendLoginPin('9')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">9</button>
+          <button type="button" onclick="clearLoginPin()" class="h-12 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 active:scale-95 font-semibold text-sm transition">Hapus</button>
+          <button type="button" onclick="appendLoginPin('0')" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-bold text-lg transition">0</button>
+          <button type="button" onclick="backspaceLoginPin()" class="h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-sm transition">⌫</button>
+        </div>
+
+        <p id="login-error" class="text-xs text-rose-600 font-semibold text-center hidden"></p>
+
+        <button id="login-submit-btn" type="submit"
+          class="w-full h-12 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white font-bold shadow-lg shadow-blue-700/25 flex items-center justify-center gap-2 transition">
+          <span>Masuk ke Aplikasi</span>
+        </button>
+      </form>
+
+      <div class="mt-5 pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
+        Default awal: Owner <span class="font-mono font-semibold text-slate-600">1111</span> • Kepala Toko <span class="font-mono font-semibold text-slate-600">2222</span> • Kasir <span class="font-mono font-semibold text-slate-600">1234</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- =========================================================
+       2. MAIN APP SHELL (HIDDEN UNTIL AUTHENTICATED)
+       ========================================================= -->
+  <div id="app-shell" class="hidden min-h-[100dvh] flex flex-col">
+
+    <!-- TOP BAR -->
+    <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+      <div class="max-w-[1440px] mx-auto px-3 sm:px-5 h-14 sm:h-16 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 text-slate-950 flex items-center justify-center shrink-0 shadow-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 7l3-3h12l3 3v3a3 3 0 01-3 3 3 3 0 01-3-3 3 3 0 01-3 3 3 3 0 01-3-3 3 3 0 01-3 3 3 3 0 01-3-3V7z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13v7h14v-7"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <h2 id="header-store-name" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">Toko Lion Cirebon</h2>
+            <p class="text-[11px] text-slate-500 truncate">
+              <span id="header-user-name" class="font-semibold text-slate-700">-</span>
+              <span class="mx-1">•</span>
+              <span id="header-user-role" class="inline-flex items-center px-1.5 py-0.2 rounded bg-blue-50 text-blue-700 font-semibold">-</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav class="hidden lg:flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <button onclick="switchTab('pos')" data-nav="pos" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+            POS Kasir
+          </button>
+          <button onclick="switchTab('stock')" data-nav="stock" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+            Stok Menu
+            <span id="badge-low-desktop" class="hidden px-1.5 py-0.5 text-[10px] rounded-full bg-amber-500 text-white font-bold">0</span>
+          </button>
+          <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+            Penjualan
+          </button>
+          <button onclick="switchTab('config')" data-nav="config" class="nav-btn px-3.5 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            Config & RBAC
+          </button>
+        </nav>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <button onclick="refreshServerData()" title="Sinkronkan Data Sheets"
+            class="h-9 px-2.5 sm:px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg id="sync-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            <span class="hidden sm:inline">Sync</span>
+          </button>
+          <button onclick="logout()" title="Keluar"
+            class="h-9 px-2.5 sm:px-3 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT CONTAINER -->
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-5 pt-3 sm:pt-5 pb-28 lg:pb-6">
+
+      <!-- TAB 1: POS KASIR -->
+      <section id="tab-pos" class="tab-panel">
+        <div class="lg:grid lg:grid-cols-12 lg:gap-5 items-start">
+          <div class="lg:col-span-7 xl:col-span-8 space-y-3">
+            <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-sm space-y-2.5">
+              <div class="relative">
+                <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="pos-search" type="text" oninput="renderMenuGrid()" placeholder="Cari sepatu, tas, seragam, alat tulis..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:border-blue-600 focus:bg-white transition">
+              </div>
+              <div id="pos-categories" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+            </div>
+            <div id="pos-menu-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3"></div>
+          </div>
+
+          <div id="cart-drawer-backdrop" onclick="toggleMobileCart(false)" class="hidden fixed inset-0 bg-slate-900/50 z-40 lg:hidden"></div>
+          <aside id="cart-panel"
+            class="hidden lg:flex lg:col-span-5 xl:col-span-4 flex-col bg-white rounded-t-3xl lg:rounded-2xl border border-slate-200 shadow-xl lg:shadow-sm fixed lg:sticky bottom-0 left-0 right-0 lg:top-20 z-50 lg:z-10 max-h-[90dvh] lg:max-h-[calc(100dvh-6.2rem)]">
+
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between shrink-0">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
+                </span>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base">Keranjang Belanja</h3>
+                <span id="cart-count-badge" class="px-2 py-0.5 rounded-full bg-blue-600 text-white text-xs font-bold tabular-nums">0</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="clearCart()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50">Kosongkan</button>
+                <button onclick="toggleMobileCart(false)" class="lg:hidden w-8 h-8 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center font-bold">✕</button>
+              </div>
+            </div>
+
+            <div id="cart-items-list" class="flex-1 overflow-y-auto px-4 py-2.5 divide-y divide-slate-100 min-h-[120px]"></div>
+
+            <div class="p-4 border-t border-slate-200 bg-slate-50/80 rounded-b-2xl space-y-3 shrink-0 overflow-y-auto max-h-[55dvh]">
+              <input id="pos-note" type="text" placeholder="Catatan order (opsional, mis. ukuran/nama siswa)"
+                class="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-xs focus:outline-none focus:border-blue-600">
+
+              <div class="space-y-1 text-xs sm:text-sm">
+                <div class="flex justify-between text-slate-600">
+                  <span>Subtotal</span>
+                  <span id="sum-subtotal" class="font-semibold tabular-nums">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Pajak (<span id="sum-tax-pct">0</span>%)</span>
+                  <span id="sum-tax" class="font-semibold tabular-nums">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Service (<span id="sum-srv-pct">0</span>%)</span>
+                  <span id="sum-service" class="font-semibold tabular-nums">Rp 0</span>
+                </div>
+                <div class="flex justify-between text-slate-600">
+                  <span>Pembulatan</span>
+                  <span id="sum-rounding" class="font-semibold tabular-nums">Rp 0</span>
+                </div>
+                <div class="flex justify-between items-center pt-1.5 border-t border-slate-200 text-base font-extrabold text-slate-900">
+                  <span>Total Tagihan</span>
+                  <span id="sum-grand-total" class="text-blue-700 tabular-nums">Rp 0</span>
+                </div>
+              </div>
+
+              <div>
+                <p class="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Metode Pembayaran</p>
+                <div class="grid grid-cols-3 gap-1.5">
+                  <button type="button" onclick="setPaymentMethod('Cash')" data-pay="Cash"
+                    class="pay-method-btn py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition">
+                    💵 Cash
+                  </button>
+                  <button type="button" onclick="setPaymentMethod('QRIS')" data-pay="QRIS"
+                    class="pay-method-btn py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition">
+                    📱 QRIS
+                  </button>
+                  <button type="button" onclick="setPaymentMethod('Transfer')" data-pay="Transfer"
+                    class="pay-method-btn py-2 rounded-xl border text-xs font-bold flex items-center justify-center gap-1 transition">
+                    🏦 Transfer
+                  </button>
+                </div>
+              </div>
+
+              <div id="cash-input-box" class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <label for="pos-cash-input" class="text-xs font-bold text-slate-700">Uang Diterima</label>
+                  <span class="text-xs font-semibold text-emerald-700 tabular-nums">Kembalian: <span id="sum-change">Rp 0</span></span>
+                </div>
+                <input id="pos-cash-input" type="text" inputmode="numeric" oninput="handleCashInput(this)"
+                  placeholder="Rp 0"
+                  class="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-slate-200 focus:border-blue-600 focus:outline-none text-base font-extrabold text-slate-900 tabular-nums">
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" onclick="setExactCash()" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 hover:bg-blue-100 text-[11px] font-bold">Uang Pas</button>
+                  <button type="button" onclick="setQuickCash(50000)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold">Rp 50.000</button>
+                  <button type="button" onclick="setQuickCash(100000)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold">Rp 100.000</button>
+                  <button type="button" onclick="setQuickCash(200000)" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-[11px] font-bold">Rp 200.000</button>
+                </div>
+              </div>
+
+              <button id="checkout-btn" onclick="submitCheckout()"
+                class="w-full h-12 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 flex items-center justify-center gap-2 transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+                <span>Bayar & Cetak Struk</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+
+        <div id="mobile-cart-bar" class="lg:hidden fixed bottom-[70px] left-3 right-3 z-30 hidden">
+          <button onclick="toggleMobileCart(true)"
+            class="w-full bg-slate-900 text-white rounded-2xl px-4 py-3 shadow-xl flex items-center justify-between active:scale-[0.99] transition">
+            <div class="flex items-center gap-2.5">
+              <span id="mobile-cart-qty" class="w-7 h-7 rounded-lg bg-amber-500 text-slate-950 font-extrabold text-xs flex items-center justify-center tabular-nums">0</span>
+              <div class="text-left">
+                <p class="text-[11px] text-slate-300 leading-none">Total Tagihan</p>
+                <p id="mobile-cart-total" class="text-sm font-extrabold tabular-nums">Rp 0</p>
+              </div>
+            </div>
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold">Lihat Cart →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- TAB 2: MANAJEMEN STOK MENU -->
+      <section id="tab-stock" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Manajemen Stok Menu</h2>
+            <p class="text-xs text-slate-500">Produk dengan stok &lt; <span id="stock-limit-label" class="font-bold text-amber-600">10</span> otomatis ditandai <strong>Sisa Sedikit</strong> di POS. Penambahan menu baru dilakukan dari tab <code>Menu_Stock</code> di Google Sheets.</p>
+          </div>
+          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl self-start sm:self-auto">
+            <button onclick="setStockFilter('all')" data-stock-filter="all" class="stock-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Semua (<span id="cnt-stock-all">0</span>)</button>
+            <button onclick="setStockFilter('low')" data-stock-filter="low" class="stock-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Sisa Sedikit (<span id="cnt-stock-low">0</span>)</button>
+            <button onclick="setStockFilter('empty')" data-stock-filter="empty" class="stock-filter-btn px-3 py-1.5 rounded-lg text-xs font-bold transition">Habis (<span id="cnt-stock-empty">0</span>)</button>
+          </div>
+        </div>
+        <div id="stock-list-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </section>
+
+      <!-- TAB 3: DASHBOARD PENJUALAN -->
+      <section id="tab-dashboard" class="tab-panel hidden space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Dashboard Penjualan Toko Lion</h2>
+            <p class="text-xs text-slate-500">Ringkasan omzet hari ini, performa 7 hari terakhir, dan laporan gabungan kasir.</p>
+          </div>
+          <button onclick="reprintLastTransaction()" id="btn-reprint-last" class="hidden self-start px-3.5 py-2 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-xs font-bold text-slate-700 shadow-sm">
+            🖨️ Cetak Ulang Struk Terakhir
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>Omzet Hari Ini</span>
+              <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">💰</span>
+            </div>
+            <p id="kpi-omzet" class="text-2xl font-extrabold text-slate-900 tabular-nums">Rp 0</p>
+            <p id="kpi-trx-count" class="text-xs text-slate-500 mt-1">0 transaksi hari ini</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>Total Produk Terjual</span>
+              <span class="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">📦</span>
+            </div>
+            <p id="kpi-qty" class="text-2xl font-extrabold text-slate-900 tabular-nums">0 pcs</p>
+            <p class="text-xs text-slate-500 mt-1">Akumulasi unit terjual hari ini</p>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <div class="flex items-center justify-between text-xs font-semibold text-slate-500 mb-1">
+              <span>Produk Terlaris</span>
+              <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">🏆</span>
+            </div>
+            <p id="kpi-top-name" class="text-lg font-extrabold text-slate-900 truncate">-</p>
+            <p id="kpi-top-qty" class="text-xs text-slate-500 mt-1">0 pcs terjual</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div class="lg:col-span-2 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+            <h3 class="text-sm font-extrabold text-slate-900 mb-3">Grafik Omzet 7 Hari Terakhir</h3>
+            <div class="relative h-64 sm:h-72">
+              <canvas id="sales-chart-7d"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-extrabold text-slate-900">Laporan Gabungan Per Kasir (7 Hari)</h3>
+            <div id="kasir-summary-list" class="space-y-2 text-sm"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <h3 class="text-sm font-extrabold text-slate-900 mb-3">Transaksi Terbaru</h3>
+          <div id="recent-trx-list" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: CONFIG & MANAJEMEN RBAC -->
+      <section id="tab-config" class="tab-panel hidden space-y-4">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <form onsubmit="saveConfigForm(event)" class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3.5">
+            <div class="border-b border-slate-100 pb-2.5">
+              <h2 class="text-base font-extrabold text-slate-900">Pengaturan POS, Pajak & Printer</h2>
+              <p class="text-xs text-slate-500">Perubahan langsung tersimpan ke tab <code>Config</code> di Google Sheets.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Nama Toko</label>
+                <input id="cfg-nama-toko" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Telepon Toko</label>
+                <input id="cfg-telepon" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Alamat Toko</label>
+              <input id="cfg-alamat" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Tax Rate (%)</label>
+                <input id="cfg-tax" type="number" step="0.1" min="0" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Service Rate (%)</label>
+                <input id="cfg-service" type="number" step="0.1" min="0" max="100" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums">
+              </div>
+              <div class="col-span-2 sm:col-span-1">
+                <label class="block text-xs font-bold text-slate-600 mb-1">Batas Low Stock</label>
+                <input id="cfg-low-stock" type="number" min="1" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm tabular-nums">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Pembulatan Pembayaran</label>
+                <select id="cfg-rounding" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="round_100">Bulatkan ke Rp 100 terdekat</option>
+                  <option value="ceil_500">Bulatkan ke atas Rp 500</option>
+                  <option value="round_1000">Bulatkan ke Rp 1.000 terdekat</option>
+                  <option value="none">Tanpa Pembulatan</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Lebar Printer Panda PRJ-S8D</label>
+                <select id="cfg-printer-width" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+                  <option value="58">58mm (32 karakter/baris)</option>
+                  <option value="80">80mm (48 karakter/baris)</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Catatan Bawah Struk</label>
+              <input id="cfg-footer" type="text" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Passcode Baru Tab Penjualan</label>
+                <input id="cfg-pin-dashboard" type="password" inputmode="numeric" placeholder="Kosongkan jika tetap" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">Passcode Baru Tab Config</label>
+                <input id="cfg-pin-config" type="password" inputmode="numeric" placeholder="Kosongkan jika tetap" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+              </div>
+            </div>
+
+            <button type="submit" id="save-config-btn" class="w-full h-11 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow transition">
+              Simpan Pengaturan
+            </button>
+          </form>
+
+          <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+              <div>
+                <h2 class="text-base font-extrabold text-slate-900">Manajemen Peran (RBAC)</h2>
+                <p class="text-xs text-slate-500">Role: Owner (Super Admin), Kepala Toko, & Kasir.</p>
+              </div>
+              <button id="btn-add-user" onclick="openUserModal()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-bold text-xs">
+                + Tambah User
+              </button>
+            </div>
+            <div id="rbac-users-container" class="space-y-2.5"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM APP NAVIGATION -->
+    <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 safe-bottom">
+      <div class="grid grid-cols-4 h-16">
+        <button onclick="switchTab('pos')" data-nav="pos" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+          <span>Kasir</span>
+        </button>
+        <button onclick="switchTab('stock')" data-nav="stock" class="nav-btn-mobile relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span>Stok</span>
+          <span id="badge-low-mobile" class="hidden absolute top-1.5 right-4 px-1.5 py-0.2 rounded-full bg-amber-500 text-white text-[9px] font-bold">0</span>
+        </button>
+        <button onclick="switchTab('dashboard')" data-nav="dashboard" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+          <span>Laporan</span>
+        </button>
+        <button onclick="switchTab('config')" data-nav="config" class="nav-btn-mobile flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          <span>Config</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- =========================================================
+       3. MODAL PENGATURAN URL SERVER GOOGLE APPS SCRIPT
+       ========================================================= -->
+  <div id="api-url-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-5 sm:p-6 shadow-2xl animate-slide-up">
+      <h3 class="text-base font-extrabold text-slate-900">Hubungkan URL Web App Apps Script</h3>
+      <p class="text-xs text-slate-500 mt-1 mb-3">Paste URL <code>.../exec</code> dari hasil Deploy Google Apps Script (<code>Code.gs</code>) agar website Vercel / Live Server terhubung ke Google Sheets Anda.</p>
+      <form onsubmit="saveApiUrlForm(event)" class="space-y-3">
+        <input id="api-url-input" type="url" required placeholder="https://script.google.com/macros/s/.../exec"
+          class="w-full px-3 py-2.5 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none text-xs font-mono">
+        <p id="api-url-error" class="text-xs text-rose-600 font-semibold hidden"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="closeApiModal()" class="h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+          <button type="submit" id="api-url-save-btn" class="h-10 rounded-xl bg-blue-700 text-white font-bold text-xs">Tes & Simpan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       4. POPUP PASSCODE TAB (MUNCUL SEKALI PER SESI)
+       ========================================================= -->
+  <div id="tab-passcode-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-3xl p-6 shadow-2xl animate-slide-up">
+      <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center mx-auto mb-3">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      </div>
+      <h3 id="tab-modal-title" class="text-base font-extrabold text-center text-slate-900">Verifikasi Passcode</h3>
+      <p class="text-xs text-slate-500 text-center mt-1 mb-4">Cukup masukkan sekali selama sesi login ini.</p>
+      <form onsubmit="submitTabPasscode(event)" class="space-y-3">
+        <input id="tab-modal-pin" type="password" inputmode="numeric" placeholder="Masukkan Passcode"
+          class="w-full text-center text-lg font-bold tracking-widest py-2.5 px-3 rounded-xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none">
+        <p id="tab-modal-error" class="text-xs text-rose-600 font-semibold text-center hidden"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="closeTabPasscodeModal()" class="h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+          <button type="submit" id="tab-modal-submit" class="h-10 rounded-xl bg-blue-700 text-white font-bold text-xs">Buka Tab</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       5. MODAL DUAL RECEIPT (CUSTOMER DULU -> STAFF TOKO)
+       ========================================================= -->
+  <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[92dvh] animate-slide-up">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="receipt-step-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500 text-slate-950">Langkah 1 dari 2</span>
+          <h3 id="receipt-modal-title" class="text-sm font-extrabold mt-1">Struk Pembayaran Customer</h3>
+        </div>
+        <button onclick="closeReceiptModal()" class="w-8 h-8 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm">✕</button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4 bg-slate-100 flex justify-center">
+        <div id="receipt-preview-box" class="bg-white text-slate-900 font-receipt text-[11px] leading-relaxed p-4 rounded-xl shadow border border-slate-200 w-full max-w-[300px] whitespace-pre-wrap"></div>
+      </div>
+
+      <div class="p-4 bg-white border-t border-slate-200 space-y-2">
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="printCurrentReceiptRawBT()"
+            class="h-11 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow">
+            <span>📶</span> Cetak Bluetooth (RawBT)
+          </button>
+          <button onclick="printCurrentReceiptBrowser()"
+            class="h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5">
+            <span>🖨️</span> Print Browser / USB
+          </button>
+        </div>
+        <button id="receipt-next-btn" onclick="nextReceiptStep()"
+          class="w-full h-11 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm transition">
+          Lanjut: Generate Struk Staff Toko →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       6. MODAL TAMBAH / EDIT USER RBAC (OWNER ONLY)
+       ========================================================= -->
+  <div id="user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl animate-slide-up">
+      <h3 id="user-modal-title" class="text-base font-extrabold text-slate-900 mb-3">Tambah User Baru</h3>
+      <form onsubmit="submitUserRBAC(event)" class="space-y-3">
+        <input type="hidden" id="usr-id">
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Nama User</label>
+          <input id="usr-nama" type="text" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Passcode Login (min 4 digit)</label>
+          <input id="usr-pin" type="password" inputmode="numeric" placeholder="Isi untuk ubah / buat baru" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1">Peran (Role)</label>
+          <select id="usr-role" onchange="syncDefaultRoleTabs(this.value)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white">
+            <option value="Kasir">Kasir</option>
+            <option value="Kepala Toko">Kepala Toko</option>
+            <option value="Owner">Owner (Super Admin)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-1.5">Hak Akses Tab</label>
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200"><input type="checkbox" value="pos" class="usr-tab-cb" checked> POS Kasir</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200"><input type="checkbox" value="stock" class="usr-tab-cb" checked> Stok Menu</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200"><input type="checkbox" value="dashboard" class="usr-tab-cb"> Penjualan</label>
+            <label class="flex items-center gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200"><input type="checkbox" value="config" class="usr-tab-cb"> Config</label>
+          </div>
+        </div>
+        <label class="flex items-center gap-2 text-xs font-semibold text-slate-700">
+          <input id="usr-aktif" type="checkbox" checked> Akun Aktif
+        </label>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button type="button" onclick="closeUserModal()" class="h-10 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Batal</button>
+          <button type="submit" class="h-10 rounded-xl bg-blue-700 text-white font-bold text-xs">Simpan User</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="print-area"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
